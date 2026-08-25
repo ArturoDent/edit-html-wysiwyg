@@ -1,0 +1,29 @@
+/* Injected into the preview page by the HTML Modifier extension. */
+
+.wysiwyg-editing {
+  outline: 2px dashed #007acc !important;
+  outline-offset: 2px;
+  cursor: text;
+}
+
+/* Overrides .wysiwyg-editing's outline while there's a real uncommitted
+   difference from the source; reverts (e.g. mid-session round-trips that
+   cancel back to the original markup) once the diff is empty again. */
+.wysiwyg-pending {
+  outline: 2px dashed #d9822b !important;
+}
+
+.wysiwyg-pending::before {
+  content: '●';
+  display: inline-block;
+  color: #d9822b;
+  font-size: 1.4em;
+  margin-right: 4px;
+  vertical-align: middle;
+}
+
+/* Highlight when source-editor cursor movement scrolls the preview here; persists until a different element is highlighted or an edit starts. */
+.wysiwyg-flash {
+  outline: 2px solid rgba(0, 122, 204, 0.7) !important;
+  outline-offset: 2px;
+}

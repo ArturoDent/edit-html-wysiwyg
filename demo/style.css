@@ -1,0 +1,32 @@
+body {
+  font-family: Georgia, serif;
+  max-width: 640px;
+  margin: 2rem auto;
+  line-height: 1.5;
+}
+
+.title {
+  color: #1a5276;
+}
+
+.subtitle {
+  color: #6b7a8f;
+  font-style: italic;
+}
+
+.card {
+  border: 1px solid #d5dbdb;
+  border-radius: 6px;
+  padding: 0.5rem 1rem;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+}
+
+.highlight {
+  background: #fef9e7;
+}
+
+#footer {
+  margin-top: 2rem;
+  font-size: 0.85rem;
+  color: #7f8c8d;
+}

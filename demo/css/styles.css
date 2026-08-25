@@ -1,0 +1,248 @@
+body {
+  /* left/right margins = 30px, top/bottom = 0 */
+  padding: 0 30px;
+  font-size: 14pt;
+  font-family: "Arial", sans-serif;
+  font-weight: bold;
+  color: black;
+}
+
+hr { border: none; border-top: 2px solid black; }
+
+/* replaces the old per-file <body link="..." vlink="..."> attributes */
+a:link    { color: blue;   }
+a:visited { color: purple; }
+
+/* wysiwyg: none */
+.info          { color: blue;    }
+.info a        { color: blue;    }
+.name          { color: #990099; }
+.date          { color: red;     }
+.red           { color: red;     }
+.version       { color: fuchsia; font-size: 16pt; }
+
+
+/* .version-list      { color: red; font-size: 14pt; } */
+
+
+/* wysiwyg: proposal */
+.pendingProposal   { color: fuchsia; }
+.pendingProposal a { color: fuchsia; } /* so links match the rest of the text for pending proposals */
+.citedProposal     { color: blue;    }
+.citedProposal a   { color: blue;    }
+.proposalNeeded    { color: red;     }
+
+
+/* wysiwyg: banner */
+.banner {
+  text-align: center;
+  color: #990000;
+  font-family: Helvetica, Arial, sans-serif;
+  margin-top: 2em;
+  margin-bottom: 2em;
+}
+.banner-title { font-size: 24pt; }
+.banner-subtitle { font-size: 18pt; margin-top: 1em; }
+.banner-meta { margin-top: 1.5em; }
+.banner-logo { margin-top: 1em; }
+
+#thisPart, #nextPart { font-size: 18pt; }
+
+#saccPageLinkBlock { margin: 20px 0; }
+
+#saccRoster p { margin-left: 2em; }
+#saccRoster p:has(u) { margin-left: 0; }
+
+.statusCodes p { margin-left: 2em; }
+
+/* Hanging indent: footnote number stays flush-left, continuation lines align under the text */
+div.footnotes p { padding-left: 2em; text-indent: -1.5em; }
+
+/* div.footnotes p { text-indent: 2em hanging; } */
+
+/* Modern syntax for updated browsers */
+@supports (text-indent: 2em hanging) {
+  div.footnotes p {
+    padding-left: 0;
+    text-indent: 1.2em hanging;
+  }
+}
+
+
+#auxiliaryLinks { color: blue; font-size: 12pt; }
+#auxiliaryLinks a { color: blue; }
+
+/* wysiwyg: footer */
+.saccFooter { margin-top: 1.5em; border-collapse: collapse; font-weight: bold; width: 100%; }
+.saccFooter td { padding: 2px 0; }
+.saccFooter-nextPart { font-size: 18pt; }
+.saccFooter-date { font-size: 14pt; }
+.saccFooter-counter { font-size: 10pt; text-align: center; }
+.saccFooter-counter img { display: block; margin: 0 auto; }
+.saccFooter-link { font-family: Helvetica, Arial, sans-serif; font-size: 12pt; }
+
+/* just the first immediate child <ul> of #orderPhylogeny */
+#orderPhylogeny>ul {
+  margin-left: 0;
+  padding-left: 0;
+}
+
+/* any <ul> at any nested depth */
+#orderPhylogeny ul { list-style: none; }
+
+/* level-N mapping for top-level taxonomy rows */
+#orderPhylogeny { --indent-step: 2rem; }
+
+/* override the 18pt class rules so everything inside the phylogeny is 14pt */
+#orderPhylogeny .subclass,
+#orderPhylogeny .infraclass,
+#orderPhylogeny .order { font-size: 14pt; }
+
+#orderPhylogeny>ul>li.level-0 { padding-left: calc(0 * var(--indent-step)); }
+#orderPhylogeny>ul>li.level-1 { padding-left: calc(1 * var(--indent-step)); }
+#orderPhylogeny>ul>li.level-2 { padding-left: calc(2 * var(--indent-step)); }
+
+
+/* wysiwyg: ranks */
+.subclass     { color: #B2A1C7; font-size: 18pt; } /* "PALEOGNATHAE", "NEOGNATHAE" */
+.infraclass   { color: #92CDDC; font-size: 18pt; }  /* "GALLOANSERES", "NEOAVES" */
+.order        { color: red; font-size: 18pt; }
+.suborder     { color: #006600; font-size: 16pt; }
+.family       { color: blue;}
+.subfamily    { color: rgb(198, 9, 255); }
+.commonName   { color: #009900; }
+
+
+/* wysiwyg: status */  /* this must follow "ranks" */
+.introduced        { color: #999999; }
+.nonBreeder        { color: #999900; }
+.vagrant           { color: #92cddc; }
+.extinct           { color: red;     }
+.endemic           { color: red;     }
+.endemicBreeder    { color: #C00000; }
+
+
+/* gap before an order that follows a family block (thus a previous order must have existed) */
+.familySpeciesList li.family + li.order { margin-top: 1em; }
+
+  /* gap between families */
+.family+.family { margin-top: 1em; }
+/* all species in each family */
+.family>ul { color: black; }
+
+/* gap between subfamilies */
+.subfamily+.subfamily { margin-top: 1em; }
+/* all species in each subfamily */
+.subfamily>ul { color: black; }
+
+/* these target the notes at the end of a phylogeny name in a #orderPhylogeny */
+ /* not necessary for species notes:   they are already black, 14px */
+/* <li>Nothocercus bonapartei <span class="commonName">Highland Tinamou</span> 2a</li>*/
+.subclass>span, .infraclass>span, .order>span, .suborder>span, .family>span, .subfamily>span { font-size: 14pt; color: black; }
+
+/* --------------------------------------------------------------------------- */
+
+#speciesListTable {
+  margin-top: 60px;
+  margin-bottom: 60px;
+
+  border-collapse: collapse;
+  font-size: 14pt;
+  font-weight: bold;
+}
+
+#speciesListTable td {
+  border: 2px solid black;
+  padding: 7px 10px;
+  vertical-align: top;
+}
+
+/* so that 'Endemic Breeders' column breaks (ala 'Endemic \n Breeders') and isn't so wide */
+#speciesListTable td:nth-child(5) { max-width: 5em; }
+
+
+/* first column = country name, left-aligned; all other columns centred */
+#speciesListTable td + td {
+  text-align: center;
+}
+
+#speciesListTable .country         { color: blue;    }
+#speciesListTable .total           { color: blue;    }
+#speciesListTable .breeder         { color: green;   }
+#speciesListTable .endemic         { color: red;     }
+#speciesListTable .endemicBreeder  { color: #C00000; }
+
+/* --------------------------------------------------------------------------- */
+
+/* reset list defaults inside familySpeciesList */
+.familySpeciesList ul
+{
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* top-level UL (no extra left offset) */
+.familySpeciesList>ul
+{
+  margin-left: 0;
+  padding-left: 0;
+}
+
+/* level-N mapping for top-level taxonomy rows */
+.familySpeciesList { --indent-step: 1rem; margin: 30px 0; }
+
+/* wysiwyg: indentation levels */
+.familySpeciesList>ul>li.level-0 { padding-left: calc(0 * var(--indent-step)); }
+.familySpeciesList>ul>li.level-1 { padding-left: calc(1 * var(--indent-step)); }
+.familySpeciesList>ul>li.level-2 { padding-left: calc(2 * var(--indent-step)); }
+.familySpeciesList>ul>li.level-3 { padding-left: calc(3 * var(--indent-step)); }
+.familySpeciesList>ul>li.level-4 { padding-left: calc(4 * var(--indent-step)); }
+
+/* species block under a family: indent once relative to the family header */
+.familySpeciesList>ul>li.family>ul
+{
+  margin-left: calc(1 * var(--indent-step));
+  /* this shifts the whole species/subfamily block */
+  padding-left: 7px;
+}
+
+/* subfamily is nested inside a <ul>; do NOT add extra padding on both subfamily and its <ul>.
+   Instead, give subfamily a nested-level class - addTaxonomyLevels() - to shift it one step deeper than family. */
+.familySpeciesList li.subfamily { padding-left: 0; }
+
+/* nested-level classes applied to subfamily (JS sets nested-level-4 etc.) */
+/* .familySpeciesList li.subfamily.nested-level-4 { padding-left: calc(1 * var(--indent-step)); }
+.familySpeciesList li.subfamily.nested-level-5 { padding-left: calc(2 * var(--indent-step)); } */
+
+/* species inside subfamily: do not add extra padding; they sit inside the family > ul block
+   If you want species indented further under subfamily, indent the subfamily's UL instead: */
+.familySpeciesList li.subfamily>ul
+{
+  margin-left: calc(1 * var(--indent-step));
+  padding-left: 0;
+}
+.familySpeciesList li.subfamily>ul>li { padding-left: 0; }
+
+/* species directly under family (no subfamily) */
+.familySpeciesList>ul>li.family>ul>li { padding-left: 0; }
+
+
+/* -------------------------- print styles ------------------------------------- */
+
+@page {
+	size: 8.5in 11.0in;
+	margin: 1.0in 1.0in 1.0in 1.0in;
+	/* mso-header-margin:.5in; */
+	/* mso-footer-margin:.5in; */
+	/* mso-paper-source:0; */
+}
+
+
+
+
+.pinkish {
+  color: #c3a7a7; /* wysiwyg: status */
+}
+
+

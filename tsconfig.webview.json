@@ -1,0 +1,65 @@
+// Second compilation target for the WEBVIEW scripts (tsconfig files are
+// JSONC, so comments are allowed here).
+//
+// Why this file exists: this project's TypeScript runs in two completely
+// different environments, and one compiler configuration cannot honestly
+// serve both.
+//
+//   1. The extension host — a Node.js process inside VS Code. Everything
+//      except src/webview/ runs there (see the main tsconfig.json, whose
+//      "exclude" skips src/webview). It compiles with module "nodenext" to
+//      CommonJS (require-based) output, which is what VS Code's Node
+//      extension host loads, and includes Node type definitions so fs/path
+//      usage typechecks. There is no DOM there.
+//
+//   2. The webviews — Chromium browser sandboxes. src/webview/bridge.ts
+//      (injected into the rendered preview) and src/webview/sidebar.ts (the
+//      Text Options view) run there. They need full DOM typings (document,
+//      Range, getSelection...) and must NOT see Node typings: "types": []
+//      makes an accidental `import fs` a compile error instead of a runtime
+//      crash.
+//
+// If the main config compiled bridge.ts, the emitted CommonJS would
+// reference `exports`/`require`, which do not exist in a browser page — the
+// script would die on its first line. So this config emits ES2022 modules
+// instead. Note: because the sources use `import type`, tsc appends
+// `export {};` to the output, which is a SYNTAX ERROR in a classic <script>;
+// that is why both webviews load these files with <script type="module">.
+//
+// The bridge between the two worlds is src/shared/protocol.ts: compiled by
+// BOTH configs but containing types only. Type-only imports are erased at
+// compile time, so both sides share the same message contract with zero
+// runtime code crossing the boundary. (That is also why constants like the
+// insert templates are duplicated per side rather than shared — a value
+// export in protocol.ts would become a live import the browser cannot
+// resolve, since there is no bundler in this build.)
+//
+// Practical details: `npm run compile` runs both configs
+// (tsc -p ./ && tsc -p tsconfig.webview.json), and the F5 build task runs a
+// watcher for each. "rootDir": "src" makes the output land at the predictable
+// paths (out/webview-dist/webview/bridge.js, .../sidebar.js) that
+// instrument.ts and sidebarProvider.ts point their <script> tags at.
+// "sourceMap" is off because no debugger attaches to webview code through
+// this path. This file is listed in .vscodeignore so it is not packaged into
+// the published extension.
+{
+	"compilerOptions": {
+		"module": "es2022",
+		"moduleResolution": "bundler",
+		"target": "es2022",
+		"lib": [
+			"ES2022",
+			"DOM",
+			"DOM.Iterable"
+		],
+		"types": [],
+		"outDir": "out/webview-dist",
+		"rootDir": "src",
+		"strict": true,
+		"sourceMap": false
+	},
+	"include": [
+		"src/webview/**/*.ts",
+		"src/shared/**/*.ts"
+	]
+}

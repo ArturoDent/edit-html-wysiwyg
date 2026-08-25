@@ -1,0 +1,310 @@
+body {
+  padding: 10px;
+  color: var(--vscode-foreground);
+  font-family: var(--vscode-font-family);
+  font-size: var(--vscode-font-size);
+}
+
+.sidebar-title {
+  font-size: 12.1px;
+  text-transform: uppercase;
+  font-weight: bold;
+  margin: 14px 0 8px;
+  color: var(--vscode-descriptionForeground);
+  text-align: center;
+}
+
+section:first-of-type .sidebar-title {
+  margin-top: 0;
+}
+
+.hint {
+  color: var(--vscode-descriptionForeground);
+  margin-bottom: 8px;
+}
+
+.small-hint {
+  font-size: 11px;
+  margin-top: 6px;
+}
+
+.btn-row {
+  display: flex;
+  gap: 6px;
+  margin-bottom: 8px;
+}
+
+.btn-row.wrap {
+  flex-wrap: wrap;
+}
+
+.field-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 8px;
+}
+
+.field-row[hidden] {
+  display: none;
+}
+
+.field-row label {
+  min-width: 40px;
+}
+
+.field-row select,
+.field-row input[type="text"] {
+  flex: 1;
+  min-width: 0;
+  background: var(--vscode-input-background);
+  color: var(--vscode-input-foreground);
+  border: 1px solid var(--vscode-input-border, transparent);
+  padding: 4px;
+  border-radius: 2px;
+}
+
+.toolbar-btn {
+  background: var(--vscode-button-background);
+  color: var(--vscode-button-foreground);
+  border: 1px solid transparent;
+  padding: 6px 10px;
+  cursor: pointer;
+  border-radius: 2px;
+  transition: background 0.15s ease;
+}
+
+.toolbar-btn:hover:not(:disabled) {
+  background: var(--vscode-button-hoverBackground);
+}
+
+.toolbar-btn.active:hover:not(:disabled) {
+  background: var(--vscode-inputOption-activeBackground, rgba(0, 122, 204, 0.35));
+}
+
+.toolbar-btn:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.toolbar-btn.fmt,
+.toolbar-btn.align {
+  flex: 1;
+  font-weight: bold;
+  padding-top: 3px;
+  padding-bottom: 3px;
+}
+
+.toolbar-btn.small {
+  padding: 4px 10px;
+}
+
+.toolbar-btn.ins {
+  min-width: 48px;
+  font-family: var(--vscode-editor-font-family, monospace);
+}
+
+.toolbar-btn.active {
+  background: var(--vscode-inputOption-activeBackground, rgba(0, 122, 204, 0.35));
+  color: var(--vscode-inputOption-activeForeground, var(--vscode-foreground));
+  border-color: var(--vscode-inputOption-activeBorder, var(--vscode-focusBorder, #007acc));
+}
+
+.delete-btn {
+  background: #a12626;
+  color: #ffffff;
+  width: 100%;
+  margin-top: 4px;
+}
+
+.delete-btn:hover:not(:disabled) {
+  background: #be3232;
+}
+
+section.disabled {
+  opacity: 0.75;
+}
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-bottom: 8px;
+  min-height: 4px;
+}
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  background: color-mix(in srgb, var(--vscode-badge-background) 90%, black);
+  color: var(--vscode-badge-foreground);
+  border: none;
+  border-radius: 10px;
+  padding: 2px 6px 5px 10px;
+  font-family: inherit;
+  font-size: 13px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.chip:hover {
+  opacity: 0.8;
+}
+
+.chip-remove {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 3px 2px 0 2px;
+  font-size: 14px;
+  line-height: 1;
+}
+
+.dim {
+  color: var(--vscode-descriptionForeground);
+}
+
+.insert-link-row {
+  margin-top: 20px;
+  margin-bottom: 20px;
+}
+
+.insert-link-row #insert-href-input {
+  /* Cancel the row's flex gap so "href=" sits right against the input. */
+  margin-left: -6px;
+}
+
+.insert-link-label {
+  display: inline-block;
+  min-width: 48px;
+  padding: 6px 10px;
+  font-family: var(--vscode-editor-font-family, monospace);
+  text-align: center;
+  background: var(--vscode-button-background);
+  color: var(--vscode-button-foreground);
+  border: 1px solid transparent;
+  border-radius: 2px;
+  cursor: default;
+}
+
+.dropdown-wrap {
+  position: relative;
+}
+
+.size-field-row {
+  margin-top: 18px;
+}
+
+.color-field-row {
+  margin-bottom: 18px;
+}
+
+.dd-btn {
+  flex: 1;
+  text-align: left;
+  background: rgb(192, 135, 12);
+  color: #ffffff;
+  border: 1px solid rgb(192, 135, 12);
+}
+
+.dd-btn:hover:not(:disabled) {
+  background: rgb(171, 120, 11);
+}
+
+.dd-arrow {
+  display: inline-block;
+  font-size: 2em;
+  line-height: 1;
+  vertical-align: middle;
+  margin-left: 2px;
+}
+
+.dd-menu {
+  position: absolute;
+  top: 100%;
+  left: 0;
+  right: 0;
+  z-index: 10;
+  background: var(--vscode-dropdown-background, #3c3c3c);
+  border: 1px solid var(--vscode-dropdown-border, #555555);
+  border-radius: 3px;
+  padding: 4px 0;
+  max-height: 320px;
+  overflow-y: auto;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.35);
+}
+
+.dd-item,
+.dd-group-header {
+  display: block;
+  width: 100%;
+  text-align: left;
+  background: none;
+  border: none;
+  color: var(--vscode-dropdown-foreground, var(--vscode-foreground));
+  padding: 4px 10px;
+  cursor: pointer;
+  font-family: var(--vscode-font-family);
+  font-size: var(--vscode-font-size);
+  font-weight: bold;
+}
+
+.dd-item:hover:not(:disabled),
+.dd-group-header:hover:not(:disabled) {
+  background: var(--vscode-list-hoverBackground, rgba(255, 255, 255, 0.08));
+}
+
+.dd-group-header {
+  font-weight: normal;
+  color: var(--vscode-descriptionForeground);
+}
+
+.dd-chevron {
+  display: inline-block;
+  width: 1.1em;
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.breadcrumb {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 2px;
+  margin-bottom: 10px;
+  font-family: var(--vscode-editor-font-family, monospace);
+  font-size: 12px;
+}
+
+.crumb {
+  background: none;
+  border: none;
+  padding: 2px 4px;
+  border-radius: 3px;
+  cursor: pointer;
+  color: var(--vscode-textLink-foreground, #3794ff);
+  font-family: inherit;
+  font-size: inherit;
+}
+
+.crumb:hover:not(:disabled) {
+  background: var(--vscode-toolbar-hoverBackground, rgba(90, 93, 94, 0.31));
+  text-decoration: underline;
+}
+
+.crumb.current {
+  color: var(--vscode-foreground);
+  font-weight: bold;
+  cursor: default;
+}
+
+.crumb-sep {
+  color: var(--vscode-descriptionForeground);
+}

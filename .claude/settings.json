@@ -1,0 +1,16 @@
+{
+  "permissions": {
+    "allow": [
+      "PowerShell(npx mocha --ui tdd out/test/sync.test.js out/test/sourceActions.test.js out/test/cssIndex.test.js)",
+      "Skill(run)",
+      "Skill(run:*)",
+      "Bash(node -e \"console.log\\(require.resolve\\('playwright-core'\\)\\)\")",
+      "Bash(npm ls *)",
+      "Bash(npm install *)",
+      "Bash(\"/c/Users/markm/edit-html-wysiwyg/.vscode-test/vscode-win32-arm64-archive-1.129.1/Code.exe\" --version)",
+      "Bash(node \"/c/Users/markm/AppData/Local/Temp/claude/c--Users-markm-edit-html-wysiwyg/64d8c1bd-c2c2-4713-bf0e-09693415b6af/scratchpad/probe.mjs\")",
+      "Bash(cp \"/c/Users/markm/AppData/Local/Temp/claude/c--Users-markm-edit-html-wysiwyg/64d8c1bd-c2c2-4713-bf0e-09693415b6af/scratchpad/probe.mjs\" /c/Users/markm/edit-html-wysiwyg/probe.mjs)",
+      "Bash(node probe.mjs)"
+    ]
+  }
+}

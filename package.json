@@ -1,0 +1,112 @@
+{
+  "name": "edit-html-wysiwyg",
+  "displayName": "Edit HTML WYSIWYG",
+  "description": "Edit HTML from the preview or source with existing css files.",
+  "version": "0.0.1",
+  "publisher": "ArturoDent",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/ArturoDent/edit-html-wysiwyg"
+  },
+  "engines": {
+    "vscode": "^1.129.0"
+  },
+  "categories": [
+    "Other"
+  ],
+  "main": "./out/extension.js",
+  "browser": "./out/extension.js",
+  "extensionKind": [
+    "ui",
+    "workspace"
+  ],
+  "contributes": {
+    "configurationDefaults": {
+      "html.autoClosingTags": false,
+      "[html]": {
+        "editor.multiCursorModifier": "ctrlCmd"
+      }
+    },
+    "configuration": {
+      "title": "Edit HTML WYSIWYG",
+      "properties": {
+        "editHtmlWysiwyg.followCursor": {
+          "type": "boolean",
+          "default": true,
+          "description": "Keep the preview and the HTML source in sync: clicking in the preview centers that spot in the source editor, and moving the cursor in the source scrolls the preview to the enclosing element."
+        },
+        "editHtmlWysiwyg.altClickSelectsSource": {
+          "type": "boolean",
+          "default": true,
+          "description": "When Alt+click in the preview selects an element, also select its inner content in the HTML source (instead of just placing the cursor there). Keyboard focus stays in the preview, so this doesn't risk an immediate accidental edit — but typing in the source editor afterward without repositioning would replace the selected content, so turn this off if that's not what you want."
+        }
+      }
+    },
+    "commands": [
+      {
+        "command": "webview-modifier.start",
+        "title": "Open Preview",
+        "category": "Edit Html"
+      },
+      {
+        "command": "webview-modifier.saveSource",
+        "title": "Save Source",
+        "category": "Edit Html"
+      }
+    ],
+    "keybindings": [
+      {
+        "command": "webview-modifier.saveSource",
+        "key": "ctrl+s",
+        "mac": "cmd+s",
+        "when": "activeWebviewPanelId == 'htmlModifier'"
+      }
+    ],
+    "viewsContainers": {
+      "activitybar": [
+        {
+          "id": "webview-modifier-explorer",
+          "title": "HTML Modifier",
+          "icon": "$(edit)"
+        }
+      ]
+    },
+    "views": {
+      "webview-modifier-explorer": [
+        {
+          "type": "webview",
+          "id": "webview-modifier.formattingControl",
+          "name": "Text Options",
+          "icon": ""
+        }
+      ]
+    }
+  },
+  "scripts": {
+    "vscode:prepublish": "npm run compile",
+    "compile": "tsc -p ./ && tsc -p tsconfig.webview.json",
+    "watch": "tsc -watch -p ./",
+    "watch:webview": "tsc -watch -p tsconfig.webview.json",
+    "pretest": "npm run compile && npm run lint",
+    "lint": "eslint src",
+    "test": "vscode-test"
+  },
+  "devDependencies": {
+    "@types/css-tree": "^2.3.11",
+    "@types/jest": "^30.0.0",
+    "@types/mocha": "^10.0.10",
+    "@types/node": "^20.19.43",
+    "@types/vscode": "^1.125.0",
+    "@vscode/test-cli": "^0.0.10",
+    "@vscode/test-electron": "^2.5.2",
+    "eslint": "^9.25.1",
+    "playwright-core": "^1.61.1",
+    "typescript": "^5.8.3",
+    "typescript-eslint": "^8.40.0"
+  },
+  "dependencies": {
+    "css-tree": "^3.2.1",
+    "parse5": "^7.3.0"
+  }
+}
