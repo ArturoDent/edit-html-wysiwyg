@@ -28,8 +28,8 @@ a:visited { color: purple; }
 /* wysiwyg: proposal */
 .pendingProposal   { color: fuchsia; }
 .pendingProposal a { color: fuchsia; } /* so links match the rest of the text for pending proposals */
-.citedProposal     { color: blue;    }
-.citedProposal a   { color: blue;    }
+.resolvedProposal     { color: blue;    }
+.resolvedProposal a   { color: blue;    }
 .proposalNeeded    { color: red;     }
 
 

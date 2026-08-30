@@ -35,6 +35,8 @@ export interface SelectionState {
   wid?: number;
   tagName?: string;
   formats: { bold: boolean; italic: boolean; underline: boolean; };
+  /** Current effective text-align, normalized to one of the toolbar's three buttons; absent if none match (e.g. justify). */
+  align?: 'left' | 'center' | 'right';
   classList?: string[];
   id?: string;
   collapsed?: boolean;
@@ -69,6 +71,8 @@ export type PanelToExt =
     textOffset?: number;
     /** Select the element's entire inner content in the source editor, instead of a collapsed cursor. */
     selectContent?: boolean;
+    /** Click's vertical position within the preview's viewport (0 = top, 1 = bottom), for matching scroll position in the source editor. */
+    viewportFraction?: number;
   }
   /** Ack for a `commitNow` request, sent whether or not it produced a mutation - lets
    *  the extension know it's safe to save. Always posted after any `mutations` message
@@ -91,7 +95,8 @@ export type ExtToPanel =
   | { type: 'textStyle'; prop: 'color' | 'align' | 'size'; value: string; }
   | { type: 'insert'; tag: InsertTag; href?: string; }
   | { type: 'refreshCss'; }
-  | { type: 'scrollTo'; wid: number; }
+  /** viewportFraction (0 = top, 1 = bottom): where the target should land in the preview's viewport, matching its position in the source editor. Absent falls back to a fixed near-top offset. */
+  | { type: 'scrollTo'; wid: number; viewportFraction?: number; }
   | { type: 'commitNow'; };
 
 // ---------------------------------------------------------------------------

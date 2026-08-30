@@ -107,7 +107,7 @@ const TEXT_CLASS_MENU: MenuEntry[] = [
   },
   {
     kind: 'group', label: 'proposals', entries: [
-      'citedProposal', 'proposalNeeded', 'pendingProposal'
+      'resolvedProposal', 'proposalNeeded', 'pendingProposal'
     ].map( classEntry )
   }
 ];
@@ -438,6 +438,9 @@ function renderSelection (): void {
   $( 'btn-bold' ).classList.toggle( 'active', state.formats.bold );
   $( 'btn-italic' ).classList.toggle( 'active', state.formats.italic );
   $( 'btn-underline' ).classList.toggle( 'active', state.formats.underline );
+  for ( const button of document.querySelectorAll<HTMLElement>( '.align' ) ) {
+    button.classList.toggle( 'active', button.dataset.align === state.align );
+  }
 
   classChips.textContent = '';
   for ( const className of state.classList ?? [] ) {
@@ -447,16 +450,28 @@ function renderSelection (): void {
     chip.setAttribute( 'aria-label', `Remove class "${ className }"` );
     chip.title = `Remove class "${ className }"`;
     chip.addEventListener( 'click', () => send( { type: 'applyClass', className, op: 'remove' } ) );
-    chip.appendChild( document.createTextNode( className ) );
-    const remove = document.createElement( 'span' );
-    remove.className = 'chip-remove';
-    remove.textContent = '×';
-    remove.setAttribute( 'aria-hidden', 'true' );
-    chip.appendChild( remove );
+    const label = document.createElement( 'span' );
+    label.className = 'chip-text';
+    label.textContent = className;
+    chip.appendChild( label );
+    const del = document.createElement( 'span' );
+    del.className = 'chip-delete';
+    del.textContent = '\u{1d431}';
+    del.setAttribute( 'aria-hidden', 'true' );
+    chip.appendChild( del );
     classChips.appendChild( chip );
   }
 
-  currentIdEl.textContent = state.id ?? '(none)';
+  currentIdEl.textContent = '';
+  if ( state.id ) {
+    const chip = document.createElement( 'span' );
+    chip.className = 'chip chip-readonly';
+    const label = document.createElement( 'span' );
+    label.className = 'chip-text';
+    label.textContent = state.id;
+    chip.appendChild( label );
+    currentIdEl.appendChild( chip );
+  }
 }
 
 /**

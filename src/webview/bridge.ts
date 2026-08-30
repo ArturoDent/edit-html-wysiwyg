@@ -224,6 +224,25 @@ function ancestorPath ( el: HTMLElement ): { wid: number; tagName: string; class
 }
 
 /**
+ * Id of the nearest element carrying one, searching outward from the current
+ * selection position through the real DOM ancestor chain (not stopping at
+ * `root` - an enclosing id further up, e.g. on a wrapper <div> above the
+ * editable block, still counts as "the selection is inside that id"). Stops
+ * at the first match, so a nested id "wins" over an enclosing one.
+ */
+function nearestId ( root: HTMLElement ): string | undefined {
+  const selection = window.getSelection();
+  const range = selection && selection.rangeCount > 0 ? selection.getRangeAt( 0 ) : null;
+  const node = range && root.contains( range.commonAncestorContainer ) ? range.commonAncestorContainer : root;
+  let el: Element | null = node instanceof Element ? node : node.parentElement;
+  while ( el && el !== document.documentElement && el.tagName !== 'BODY' ) {
+    if ( el.id ) return el.id;
+    el = el.parentElement;
+  }
+  return undefined;
+}
+
+/**
  * Toggle the amber "uncommitted edit" outline/dot on `currentTarget` based on
  * whether it currently differs from the source (e.g. a round-trip like
  * un-bold-then-rebold can cancel back to no difference mid-session, and the
@@ -251,8 +270,9 @@ function reportSelection (): void {
       italic: document.queryCommandState( 'italic' ),
       underline: document.queryCommandState( 'underline' )
     },
+    align: normalizedAlign( window.getComputedStyle( currentTarget ).textAlign ) ?? undefined,
     classList: ( cleanAttr( currentTarget, 'class' ) ?? '' ).split( ' ' ).filter( ( c ) => c ),
-    id: currentTarget.id || undefined,
+    id: nearestId( currentTarget ),
     collapsed: selection ? selection.isCollapsed : true,
     path: ancestorPath( currentTarget ),
     pending
@@ -334,6 +354,11 @@ document.addEventListener( 'mouseup', () => {
   }, 10 );
 } );
 
+/** Click's vertical position within the viewport (0 = top, 1 = bottom), for matching scroll position in the source editor. */
+function viewportFractionOf ( event: MouseEvent ): number {
+  return Math.min( 1, Math.max( 0, event.clientY / window.innerHeight ) );
+}
+
 /** Cursor follow: let the extension scroll the source editor to the click point. */
 function postRevealForClick ( event: MouseEvent, target: Element | null ): void {
   const clickedWid = widOf( target );
@@ -350,7 +375,7 @@ function postRevealForClick ( event: MouseEvent, target: Element | null ): void 
     measure.setEnd( caret.startContainer, caret.startOffset );
     textOffset = measure.toString().length;
   }
-  vscode.postMessage( { type: 'reveal', wid: clickedWid, textOffset } );
+  vscode.postMessage( { type: 'reveal', wid: clickedWid, textOffset, viewportFraction: viewportFractionOf( event ) } );
 }
 
 // Alt+click selects the exact element under the cursor (tables, lists,
@@ -384,7 +409,7 @@ window.addEventListener( 'click', ( event ) => {
   const next = currentIndex === -1 ? chain[ 0 ] : chain[ ( currentIndex + 1 ) % chain.length ];
   const nextWid = widOf( next );
   if ( nextWid !== null ) {
-    vscode.postMessage( { type: 'reveal', wid: nextWid, selectContent: true } );
+    vscode.postMessage( { type: 'reveal', wid: nextWid, selectContent: true, viewportFraction: viewportFractionOf( event ) } );
   }
   switchTarget( next );
 }, true );
@@ -746,6 +771,58 @@ function selectWholeTargetIfNoSelection (): void {
 }
 
 /**
+ * Plain-text offsets (from el's content start) of the current selection,
+ * measured the same way postRevealForClick measures a click point. Captured
+ * before an execCommand so the exact same run of text can be reselected
+ * afterward — execCommand and the simplifyExecArtifacts cleanup that follows
+ * it restructure the tags around the text but never the text itself, so the
+ * offsets still land on the same characters once that's done.
+ */
+function captureSelectionOffsets ( el: HTMLElement ): { start: number; end: number } | null {
+  const selection = window.getSelection();
+  const range = selection && selection.rangeCount > 0 ? selection.getRangeAt( 0 ) : null;
+  if ( !range || !el.contains( range.startContainer ) || !el.contains( range.endContainer ) ) return null;
+
+  const measure = document.createRange();
+  measure.selectNodeContents( el );
+  measure.setEnd( range.startContainer, range.startOffset );
+  const start = measure.toString().length;
+  measure.setEnd( range.endContainer, range.endOffset );
+  const end = measure.toString().length;
+  return { start, end };
+}
+
+/**
+ * Reselect the plain-text span `offsets` within el — the counterpart to
+ * captureSelectionOffsets. Leaving the just-formatted text selected (rather
+ * than wherever execCommand's own DOM surgery happens to leave the caret)
+ * lets a toolbar button be clicked again immediately to toggle the format
+ * back off, with no manual reselection.
+ */
+function restoreSelectionOffsets ( el: HTMLElement, offsets: { start: number; end: number } | null ): void {
+  if ( !offsets || offsets.start === offsets.end ) return;
+  const walker = document.createTreeWalker( el, NodeFilter.SHOW_TEXT );
+  const range = document.createRange();
+  let total = 0;
+  let started = false;
+  for ( let node = walker.nextNode(); node; node = walker.nextNode() ) {
+    const len = ( node.textContent ?? '' ).length;
+    if ( !started && total + len >= offsets.start ) {
+      range.setStart( node, offsets.start - total );
+      started = true;
+    }
+    if ( started && total + len >= offsets.end ) {
+      range.setEnd( node, offsets.end - total );
+      const selection = window.getSelection();
+      selection?.removeAllRanges();
+      selection?.addRange( range );
+      return;
+    }
+    total += len;
+  }
+}
+
+/**
  * Pure semantic tags: bold/italic/underline mean only that, and a link's own
  * attributes are href/target/etc., not styling — so a class/id/style
  * belongs on a <span> wrapping their content rather than on the tag itself
@@ -779,6 +856,14 @@ function applyStyleOrWrapWhole ( prop: string, value: string ): void {
   } else {
     currentTarget.style.setProperty( prop, value );
   }
+}
+
+/** Normalize a computed text-align value to one of the align toolbar's three buttons, or null (e.g. justify). */
+function normalizedAlign ( computed: string ): 'left' | 'center' | 'right' | null {
+  if ( computed === 'left' || computed === 'start' ) return 'left';
+  if ( computed === 'right' || computed === 'end' ) return 'right';
+  if ( computed === 'center' ) return 'center';
+  return null;
 }
 
 /**
@@ -975,17 +1060,20 @@ function lastBodyWid (): number | null {
 window.addEventListener( 'message', ( event: MessageEvent<ExtToPanel> ) => {
   const message = event.data;
   switch ( message.type ) {
-    case 'exec':
+    case 'exec': {
       if ( !currentTarget ) return;
       if ( unwrapIfTargetIsFormatTag( message.command ) ) return; // committed; reload incoming
       currentTarget.focus();
       selectWholeTargetIfNoSelection();
+      const offsets = captureSelectionOffsets( currentTarget );
       document.execCommand( 'styleWithCSS', false, 'false' );
       document.execCommand( message.command, false );
       if ( collapseNeutralizedTarget() ) return; // committed; reload incoming
       simplifyExecArtifacts( currentTarget );
+      restoreSelectionOffsets( currentTarget, offsets );
       window.setTimeout( reportSelection, 10 );
       return;
+    }
 
     case 'selectTarget': {
       const el = document.querySelector( `[data-wid="${ message.wid }"]` ) as HTMLElement | null;
@@ -1055,7 +1143,14 @@ window.addEventListener( 'message', ( event: MessageEvent<ExtToPanel> ) => {
           applyStyleOrWrapWhole( 'color', message.value );
         }
       } else if ( message.prop === 'align' ) {
-        applyStyleOrWrapWhole( 'text-align', message.value );
+        const current = normalizedAlign( window.getComputedStyle( currentTarget ).textAlign );
+        if ( current === message.value && !PURE_FORMAT_TAGS.has( currentTarget.tagName ) ) {
+          // Clicking the already-active alignment again reverts to default,
+          // mirroring the B/I/U toolbar buttons' toggle-off behavior.
+          currentTarget.style.removeProperty( 'text-align' );
+        } else {
+          applyStyleOrWrapWhole( 'text-align', message.value );
+        }
       } else if ( message.prop === 'size' ) {
         applyStyleOrWrapWhole( 'font-size', message.value );
       }
@@ -1090,10 +1185,12 @@ window.addEventListener( 'message', ( event: MessageEvent<ExtToPanel> ) => {
     case 'scrollTo': {
       const el = document.querySelector( `[data-wid="${ message.wid }"]` ) as HTMLElement | null;
       if ( !el ) return;
-      // Scroll so the element's top sits a bit below the viewport edge
-      // rather than flush against it. scrollIntoView has no pixel-offset
-      // option, so compute the target position and scroll to it directly.
-      const targetTop = el.getBoundingClientRect().top + window.scrollY - 30;
+      // Scroll so the element lands at the given fraction of the viewport
+      // height (matching where it sat in the source editor's viewport), or
+      // a bit below the top edge by default. scrollIntoView has no
+      // pixel-offset option, so compute the target position and scroll to it directly.
+      const offset = message.viewportFraction !== undefined ? message.viewportFraction * window.innerHeight : 30;
+      const targetTop = el.getBoundingClientRect().top + window.scrollY - offset;
       window.scrollTo( { top: targetTop, behavior: 'smooth' } );
       if ( el !== currentTarget && el !== flashedElement ) {
         clearFlash();

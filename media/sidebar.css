@@ -141,24 +141,54 @@ section.disabled {
   color: var(--vscode-badge-foreground);
   border: none;
   border-radius: 10px;
-  padding: 2px 6px 5px 10px;
   font-family: inherit;
   font-size: 13px;
   line-height: 1;
+  letter-spacing: 1px;
   cursor: pointer;
+  min-height: 22px;
+}
+
+.chip-text {
+  padding: 2px 5px 5px 8px;
+}
+
+.chip-delete {
+  padding: 2px 2px 5px 2px;
+  font-size: 14px;
+  line-height: 1;
+}
+
+@supports (text-box: trim-both ex alphabetic) {
+  .chip-text {
+    text-box: trim-both ex alphabetic;
+    padding: 1px 4px;
+  }
+
+  .chip-delete {
+    text-box: trim-both ex alphabetic;
+    padding: 1px 2px;
+  }
 }
 
 .chip:hover {
   opacity: 0.8;
+  background-color: red;
 }
 
-.chip-remove {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  padding: 3px 2px 0 2px;
-  font-size: 14px;
-  line-height: 1;
+.chip-readonly {
+  cursor: default;
+}
+
+.chip-readonly .chip-text {
+  padding: 1px 8px;
+  
+  /* padding-right: 8px; */
+}
+
+.chip-readonly:hover {
+  opacity: 1;
+  background-color: color-mix(in srgb, var(--vscode-badge-background) 90%, black);
 }
 
 .dim {

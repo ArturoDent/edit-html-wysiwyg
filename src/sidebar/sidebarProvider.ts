@@ -140,7 +140,7 @@ export class FormattingSidebarProvider implements vscode.WebviewViewProvider {
 <hr>
     <section id="id-section">
       <div class="sidebar-title">Id</div>
-      <div class="field-row"><span class="dim">Current:</span> <span id="current-id">(none)</span></div>
+      <div id="current-id" class="chips"></div>
       <div class="field-row">
         <select id="id-select"></select>
         <button id="btn-apply-id" class="toolbar-btn small">Apply</button>

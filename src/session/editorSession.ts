@@ -70,6 +70,12 @@ export class EditorSession {
   private hasPendingPreviewEdit = false;
   /** Resolves the in-flight `flushPendingEdit()` call, if any, once the panel acks a `commitNow`. */
   private commitAck: ( () => void ) | undefined;
+  /** Whether the first load has already tried to seed the sidebar from a pre-existing source selection. */
+  private hasSeededInitialSelection = false;
+  /** wid to scroll the panel to once it confirms (via 'ready') that its just-reset webview.html has finished loading. */
+  private pendingScrollWid: number | undefined;
+  /** Paired with pendingScrollWid: where that element should land in the panel's viewport. */
+  private pendingScrollFraction: number | undefined;
 
   constructor (
     public document: vscode.TextDocument,
@@ -284,12 +290,25 @@ export class EditorSession {
     this.watchCssFiles( this.map.cssHrefs );
 
     // In source mode the sidebar state is derived from the (fresh) map — re-emit it.
-    if ( this.targetMode === 'source' ) {
+    // Also do this once on the very first load even though targetMode hasn't
+    // flipped yet - the source editor may already have a selection sitting in
+    // some element before the preview was ever opened.
+    if ( this.targetMode === 'source' || !this.hasSeededInitialSelection ) {
+      this.hasSeededInitialSelection = true;
       const editor = vscode.window.visibleTextEditors.find(
         ( e ) => e.document.uri.toString() === this.document.uri.toString()
       );
       if ( editor ) {
+        this.targetMode = 'source';
         this.emitSourceSelectionState( editor );
+        // The webview.html assignment above just reset the panel, so it isn't
+        // ready to receive messages yet - queue the scroll and send it once
+        // the panel's own 'ready' message confirms it (see case 'ready' below).
+        if ( vscode.workspace.getConfiguration( 'editHtmlWysiwyg' ).get( 'followCursor', true ) ) {
+          const offset = this.document.offsetAt( editor.selection.active );
+          this.pendingScrollWid = innermostRecordAt( this.map, offset )?.wid;
+          this.pendingScrollFraction = this.viewportFractionAt( editor, editor.selection.active.line );
+        }
       }
     }
   }
@@ -366,9 +385,14 @@ export class EditorSession {
         return;
       }
       case 'reveal':
-        this.revealInSourceEditor( message.wid, message.textOffset, message.selectContent );
+        this.revealInSourceEditor( message.wid, message.textOffset, message.selectContent, message.viewportFraction );
         return;
       case 'ready':
+        if ( this.pendingScrollWid !== undefined ) {
+          this.postToPanel( { type: 'scrollTo', wid: this.pendingScrollWid, viewportFraction: this.pendingScrollFraction } );
+          this.pendingScrollWid = undefined;
+          this.pendingScrollFraction = undefined;
+        }
         return;
       case 'committed':
         this.commitAck?.();
@@ -427,10 +451,11 @@ export class EditorSession {
       if ( !this.map || this.document.version !== this.mappedDocVersion ) return;
 
       if ( vscode.workspace.getConfiguration( 'editHtmlWysiwyg' ).get( 'followCursor', true ) ) {
+        const line = editor.selection.active.line;
         const offset = this.document.offsetAt( editor.selection.active );
         const best = innermostRecordAt( this.map, offset );
         if ( best ) {
-          this.postToPanel( { type: 'scrollTo', wid: best.wid } );
+          this.postToPanel( { type: 'scrollTo', wid: best.wid, viewportFraction: this.viewportFractionAt( editor, line ) } );
         }
       }
 
@@ -454,6 +479,8 @@ export class EditorSession {
       const hasWrapper = ( tags: string[] ) => chain.some( ( r ) =>
         tags.includes( r.tagName ) && r.innerRange !== null &&
         r.innerRange[ 0 ] <= selStart && selEnd <= r.innerRange[ 1 ] );
+      // Nearest id from the current element outward - a nested id "wins" over an enclosing one.
+      const currentId = [ ...chain ].reverse().map( ( r ) => r.attrValues.get( 'id' ) ).find( ( v ) => v );
       state = {
         editing: true,
         wid: record.wid,
@@ -464,7 +491,7 @@ export class EditorSession {
           underline: hasWrapper( [ 'u' ] )
         },
         classList: ( record.attrValues.get( 'class' ) ?? '' ).split( /\s+/ ).filter( ( c ) => c ),
-        id: record.attrValues.get( 'id' ) || undefined,
+        id: currentId,
         collapsed: editor.selection.isEmpty,
         path: chain.map( ( r ) => {
           const classList = ( r.attrValues.get( 'class' ) ?? '' ).split( /\s+/ ).filter( ( c ) => c );
@@ -514,6 +541,7 @@ export class EditorSession {
           const position = this.document.positionAt( target.elementRange[ 0 ] );
           editor.selection = new vscode.Selection( position, position );
           editor.revealRange( new vscode.Range( position, position ), vscode.TextEditorRevealType.InCenter );
+          this.postToPanel( { type: 'scrollTo', wid: message.wid } );
           this.emitSourceSelectionState( editor );
         }
         return;
@@ -620,7 +648,32 @@ export class EditorSession {
       cleanupGuard?.();
     } else {
       this.remindAboutDefaultHref( sorted );
+      if ( guard && edits.length === 1 ) {
+        this.reselectWrappedContent( edits[ 0 ], guard );
+      }
     }
+  }
+
+  /**
+   * After a wrap edit (toggleFormat's wrap branch, wrapWithSpan, wrapWithAnchor,
+   * wrapEntireElementInSpan all produce exactly this shape: one replace of
+   * [start,end) with openTag+content+closeTag), VS Code's default post-edit
+   * cursor behavior collapses the selection to just after the inserted text -
+   * right after the closing tag - so a second toolbar click (e.g. to toggle
+   * underline back off) can't act on the wrapped content without the user
+   * reselecting it by hand. Reselect the wrapped content itself instead - the
+   * same convention used for the webview panel's own selection restore after
+   * B/I/U (see captureSelectionOffsets/restoreSelectionOffsets in bridge.ts).
+   */
+  private reselectWrappedContent ( edit: OffsetEdit, guard: WrapGuard ): void {
+    const editor = vscode.window.visibleTextEditors.find(
+      ( e ) => e.document.uri.toString() === this.document.uri.toString()
+    );
+    if ( !editor ) return;
+    const contentLength = edit.end - edit.start;
+    const start = this.document.positionAt( guard.openEndOffset );
+    const end = this.document.positionAt( guard.openEndOffset + contentLength );
+    editor.selection = new vscode.Selection( start, end );
   }
 
   /**
@@ -685,15 +738,79 @@ export class EditorSession {
     return cleanup;
   }
 
+  /** Where `line` currently sits within the editor's visible viewport, as a 0 (top) to 1 (bottom) fraction. */
+  private viewportFractionAt ( editor: vscode.TextEditor, line: number ): number | undefined {
+    const visible = editor.visibleRanges[ 0 ];
+    if ( !visible ) return undefined;
+    const span = visible.end.line - visible.start.line;
+    if ( span <= 0 ) return undefined;
+    return Math.min( 1, Math.max( 0, ( line - visible.start.line ) / span ) );
+  }
+
+  /** Reveal `line` (clamped to the document) flush at the top of the viewport. */
+  private revealLineAtTop ( editor: vscode.TextEditor, line: number ): void {
+    const top = this.document.validatePosition( new vscode.Position( Math.max( 0, line ), 0 ) );
+    editor.revealRange( new vscode.Range( top, top ), vscode.TextEditorRevealType.AtTop );
+  }
+
   /**
-   * Cursor follow: center the clicked spot (not just the element start) in
-   * the source editor. When `selectContent` is set (Alt+click, gated by
+   * Reveal `position` at roughly the given fraction from the top of the
+   * viewport instead of always centering it, so the source editor's scroll
+   * position roughly mirrors wherever the preview click landed. Falls back
+   * to centering when no fraction is available.
+   *
+   * vscode's own scroll margins (e.g. editor.cursorSurroundingLines,
+   * editor.padding.top/bottom) mean an AtTop reveal doesn't land exactly on
+   * the line-count estimate below, by a roughly constant amount - and since
+   * that bias is inherent to the technique, re-running the same computation
+   * would just reproduce the identical (still-biased) target line. Instead,
+   * once the (possibly animated, via editor.smoothScrolling) reveal settles,
+   * this measures the actual resulting fraction and nudges by the observed
+   * error, rather than trying to predict vscode's exact margin up front.
+   */
+  private revealPositionAtFraction ( editor: vscode.TextEditor, position: vscode.Position, fraction: number | undefined ): void {
+    if ( fraction === undefined ) {
+      editor.revealRange( new vscode.Range( position, position ), vscode.TextEditorRevealType.InCenter );
+      return;
+    }
+    const visible = editor.visibleRanges[ 0 ];
+    const viewportLines = visible ? visible.end.line - visible.start.line : 0;
+    const initialTopLine = position.line - fraction * viewportLines;
+    this.revealLineAtTop( editor, Math.round( initialTopLine ) );
+
+    let settled = false;
+    let debounce: NodeJS.Timeout;
+    const subscription = vscode.window.onDidChangeTextEditorVisibleRanges( ( event ) => {
+      if ( settled || event.textEditor !== editor ) return;
+      clearTimeout( debounce );
+      debounce = setTimeout( () => {
+        settled = true;
+        subscription.dispose();
+        const achieved = this.viewportFractionAt( editor, position.line );
+        if ( achieved === undefined || viewportLines <= 0 ) return;
+        const error = fraction - achieved;
+        if ( Math.abs( error ) > 0.03 ) {
+          this.revealLineAtTop( editor, Math.round( initialTopLine - error * viewportLines ) );
+        }
+      }, 200 );
+    } );
+    setTimeout( () => {
+      if ( settled ) return;
+      settled = true;
+      subscription.dispose();
+    }, 800 );
+  }
+
+  /**
+   * Cursor follow: reveal the clicked spot (not just the element start) in
+   * the source editor, at roughly the same relative viewport position it had
+   * in the preview. When `selectContent` is set (Alt+click, gated by
    * `editHtmlWysiwyg.altClickSelectsSource`) and the element has content,
    * selects the element's entire inner range instead of a collapsed cursor —
    * keyboard focus stays in the preview either way, so this doesn't risk an
    * immediate accidental edit.
    */
-  private revealInSourceEditor ( wid: number, textOffset?: number, selectContent?: boolean ): void {
+  private revealInSourceEditor ( wid: number, textOffset?: number, selectContent?: boolean, viewportFraction?: number ): void {
     if ( !vscode.workspace.getConfiguration( 'editHtmlWysiwyg' ).get( 'followCursor', true ) ) {
       return;
     }
@@ -713,7 +830,11 @@ export class EditorSession {
       const start = this.document.positionAt( record.innerRange![ 0 ] );
       const end = this.document.positionAt( record.innerRange![ 1 ] );
       editor.selection = new vscode.Selection( start, end );
-      editor.revealRange( new vscode.Range( start, end ), vscode.TextEditorRevealType.InCenter );
+      if ( viewportFraction === undefined ) {
+        editor.revealRange( new vscode.Range( start, end ), vscode.TextEditorRevealType.InCenter );
+      } else {
+        this.revealPositionAtFraction( editor, start, viewportFraction );
+      }
       return;
     }
 
@@ -723,7 +844,7 @@ export class EditorSession {
     }
     const position = this.document.positionAt( offset );
     editor.selection = new vscode.Selection( position, position );
-    editor.revealRange( new vscode.Range( position, position ), vscode.TextEditorRevealType.InCenter );
+    this.revealPositionAtFraction( editor, position, viewportFraction );
   }
 
   /** Watch the linked CSS files on disk so saves live-reload the preview styling. */

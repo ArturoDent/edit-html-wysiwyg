@@ -8,18 +8,24 @@
 
 /* Overrides .wysiwyg-editing's outline while there's a real uncommitted
    difference from the source; reverts (e.g. mid-session round-trips that
-   cancel back to the original markup) once the diff is empty again. */
+   cancel back to the original markup) once the diff is empty again.
+   position: relative anchors the ::before dot below so it overlays outside
+   the box instead of sitting in the content flow - otherwise it would add
+   to the element's own size and grow the outline past the focus box. */
 .wysiwyg-pending {
   outline: 2px dashed #d9822b !important;
+  position: relative !important;
 }
 
 .wysiwyg-pending::before {
   content: '●';
-  display: inline-block;
+  position: absolute;
+  top: -0.75em;
+  left: -0.75em;
   color: #d9822b;
-  font-size: 1.4em;
-  margin-right: 4px;
-  vertical-align: middle;
+  font-size: 1.2em;
+  line-height: 1;
+  pointer-events: none;
 }
 
 /* Highlight when source-editor cursor movement scrolls the preview here; persists until a different element is highlighted or an edit starts. */

@@ -18,6 +18,7 @@ written back to the HTML source.
 
 ## Features
 
+- **Test follows cursor** - click in the source and the preview will scroll to reveal that position or vice versa.
 - **Direct text editing** — alt+click or double-click any block element and type.
 - **Partial-selection formatting** — select part of a sentence and apply
   bold/italic/underline; only that element's markup changes in the source.
