@@ -7,6 +7,7 @@ import * as vscode from 'vscode';
 import * as path from 'path';
 import { SessionManager } from './session/sessionManager';
 import { FormattingSidebarProvider } from './sidebar/sidebarProvider';
+import { HtmlClassIdCompletionProvider } from './completionProvider';
 
 /** Called by VS Code on activation: register the sidebar view and the start command. */
 export function activate ( context: vscode.ExtensionContext ) {
@@ -41,6 +42,12 @@ export function activate ( context: vscode.ExtensionContext ) {
 
     vscode.commands.registerCommand( 'webview-modifier.saveSource', () => {
       void manager.saveActiveDocument();
-    } )
+    } ),
+
+    vscode.languages.registerCompletionItemProvider(
+      { language: 'html' },
+      new HtmlClassIdCompletionProvider(),
+      '"', '\'', ' '
+    )
   );
 }

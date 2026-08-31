@@ -3,12 +3,12 @@
 // plain mocha without the VS Code host.
 
 import * as assert from 'assert';
-import { buildSourceMap, SourceMapData, WidRecord } from '../sync/sourceMap';
+import { buildSourceMap, SourceMapData, WidRecord } from '../src/sync/sourceMap';
 import {
   classMutation, insertLinkAtCaret, insertMutation, styleMutation, toggleFormat, wrapEntireElementInSpan,
   wrapWithAnchor, wrapWithSpan
-} from '../session/sourceActions';
-import type { OffsetEdit } from '../sync/mutations';
+} from '../src/session/sourceActions';
+import type { OffsetEdit } from '../src/sync/mutations';
 
 const FIXTURE = `<!DOCTYPE html>
 <html>

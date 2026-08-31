@@ -4,7 +4,7 @@
 
 import * as assert from 'assert';
 import * as path from 'path';
-import { buildCssIndex, extractCssInfo, findGroupInsertionOffset, resolveCssHref } from '../css/cssIndex';
+import { buildCssIndex, extractCssInfo, findGroupInsertionOffset, resolveCssHref } from '../src/css/cssIndex';
 
 suite( 'extractCssInfo', () => {
   test( 'collects class colors and marker placements', () => {
@@ -204,6 +204,59 @@ suite( 'extractCssInfo: freeform "wysiwyg" groups', () => {
     const bySourceOrder = [ 'subclass', 'infraclass', 'order' ]
       .sort( ( a, b ) => info.classGroupOrder[ a ] - info.classGroupOrder[ b ] );
     assert.deepStrictEqual( bySourceOrder, [ 'subclass', 'infraclass', 'order' ] );
+  } );
+} );
+
+suite( 'extractCssInfo: idGroups', () => {
+  test( 'ids sharing a bare selector list are grouped together, in source order', () => {
+    const info = extractCssInfo( `#thisPart, #nextPart { font-size: 18pt; }` );
+    assert.strictEqual( info.idGroups[ 'thisPart' ], info.idGroups[ 'nextPart' ] );
+    assert.ok( info.idGroupOrder[ 'thisPart' ] < info.idGroupOrder[ 'nextPart' ] );
+  } );
+
+  test( 'a single-id rule is not grouped', () => {
+    const info = extractCssInfo( `#saccPageLinkBlock { margin: 20px 0; }` );
+    assert.strictEqual( info.idGroups[ 'saccPageLinkBlock' ], undefined );
+  } );
+
+  test( 'a compound selector (id plus class) in the list breaks the "bare id" grouping entirely', () => {
+    const info = extractCssInfo( `#a.foo, #b { color: red; }` );
+    assert.strictEqual( info.idGroups[ 'a' ], undefined );
+    assert.strictEqual( info.idGroups[ 'b' ], undefined );
+  } );
+
+  test( 'two unrelated id-groups from different rules get distinct group keys', () => {
+    const info = extractCssInfo( `#thisPart, #nextPart { font-size: 18pt; }\n#other, #another { color: red; }` );
+    assert.notStrictEqual( info.idGroups[ 'thisPart' ], info.idGroups[ 'other' ] );
+  } );
+} );
+
+suite( 'extractCssInfo: groupAncestorClass', () => {
+  test( 'a group whose rules all share the same leading ancestor class gets that ancestor recorded', () => {
+    const info = extractCssInfo( `
+/* wysiwyg: indentation levels */
+.familySpeciesList>ul>li.level-0 { padding-left: 0; }
+.familySpeciesList>ul>li.level-1 { padding-left: 1rem; }
+` );
+    assert.strictEqual( info.groupAncestorClass[ 'indentation levels' ], 'familySpeciesList' );
+  } );
+
+  test( 'a flat group (no combinator in any of its rules) gets no ancestor', () => {
+    const info = extractCssInfo( `
+/* wysiwyg: ranks */
+.subclass { color: purple; }
+.commonName { color: green; }
+` );
+    assert.strictEqual( info.groupAncestorClass[ 'ranks' ], undefined );
+  } );
+
+  test( 'a group whose rules disagree on the leading ancestor class gets no ancestor', () => {
+    const info = extractCssInfo( `
+/* wysiwyg: mixed */
+.familySpeciesList>ul>li.level-0 { padding-left: 0; }
+.otherContainer>ul>li.level-1 { padding-left: 1rem; }
+` );
+    assert.strictEqual( info.groupAncestorClass[ 'mixed' ], undefined );
   } );
 } );
 

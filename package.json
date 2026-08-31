@@ -15,8 +15,8 @@
   "categories": [
     "Other"
   ],
-  "main": "./out/extension.js",
-  "browser": "./out/extension.js",
+  "main": "./out/src/extension.js",
+  "browser": "./out/src/extension.js",
   "extensionKind": [
     "ui",
     "workspace"
@@ -89,7 +89,7 @@
     "watch": "tsc -watch -p ./",
     "watch:webview": "tsc -watch -p tsconfig.webview.json",
     "pretest": "npm run compile && npm run lint",
-    "lint": "eslint src",
+    "lint": "eslint src test",
     "test": "vscode-test"
   },
   "devDependencies": {

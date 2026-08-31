@@ -28,6 +28,24 @@ export interface CssFileInfo {
   groupNames: string[];
   /** Raw `@import` specifiers as authored (e.g. "../styles.css"), in source order. */
   importSpecifiers: string[];
+  /**
+   * Group key per id name, from literal co-membership in one rule's
+   * selector list (e.g. "#thisPart, #nextPart { ... }") - a different
+   * grouping source than classGroups (no marker comment involved). Ids in
+   * a single-selector rule get no entry here.
+   */
+  idGroups: Record<string, string>;
+  /** Source offset of each id's own selector within its list - lets a
+   *  consumer list an id group in the order the ids were written. */
+  idGroupOrder: Record<string, number>;
+  /**
+   * Required ancestor class per group name, e.g. "indentation levels" ->
+   * "familySpeciesList" - derived only when every rule tagging that group
+   * shares the exact same single leading ancestor class (see
+   * leadingAncestorClassOf). Absent for groups whose rules are flat (no
+   * combinator) or disagree.
+   */
+  groupAncestorClass: Record<string, string>;
 }
 
 /** First `Url`/`String` child of an `@import` at-rule's prelude — the decoded, unquoted specifier. */
@@ -70,7 +88,8 @@ export function scanComments ( cssText: string ): CssComment[] {
 export function extractCssInfo ( cssText: string ): CssFileInfo {
   const info: CssFileInfo = {
     classNames: [], idNames: [], classColors: {}, menuPlacements: {},
-    classGroups: {}, classGroupOrder: {}, groupNames: [], importSpecifiers: []
+    classGroups: {}, classGroupOrder: {}, groupNames: [], importSpecifiers: [],
+    idGroups: {}, idGroupOrder: {}, groupAncestorClass: {}
   };
 
   const comments = scanComments( cssText );
@@ -93,6 +112,7 @@ export function extractCssInfo ( cssText: string ): CssFileInfo {
       idNames.add( node.name );
     } else if ( node.type === 'Rule' ) {
       analyzeRule( node, comments, info );
+      collectIdGroup( node, info );
     } else if ( node.type === 'Atrule' && node.name.toLowerCase() === 'import' ) {
       const spec = importSpecifierOf( node );
       if ( spec ) importSpecifiers.push( spec );
@@ -104,21 +124,62 @@ export function extractCssInfo ( cssText: string ): CssFileInfo {
   info.importSpecifiers = importSpecifiers;
 
   const groupNames = new Set<string>();
+  // Per group: every leadingAncestorClassOf() answer seen across its
+  // tagging selectors - a group ends up in groupAncestorClass only if this
+  // set collapses to exactly one defined value (see below).
+  const ancestorCandidates = new Map<string, Set<string | undefined>>();
   for ( const { rule, group } of assignActiveGroups( ast, cssText, comments ) ) {
     if ( group === undefined ) continue;
     groupNames.add( group );
     if ( rule.prelude.type !== 'SelectorList' ) continue;
     rule.prelude.children.forEach( ( selector ) => {
       if ( selector.type !== 'Selector' ) return;
-      for ( const className of classGroupNamesOf( selector ) ) {
-        info.classGroups[ className ] = group;
-        info.classGroupOrder[ className ] = rule.loc?.start.offset ?? 0;
-      }
+      const [ className ] = classGroupNamesOf( selector );
+      if ( className === undefined ) return;
+      info.classGroups[ className ] = group;
+      info.classGroupOrder[ className ] = rule.loc?.start.offset ?? 0;
+
+      const candidates = ancestorCandidates.get( group ) ?? new Set<string | undefined>();
+      candidates.add( leadingAncestorClassOf( selector ) );
+      ancestorCandidates.set( group, candidates );
     } );
   }
   info.groupNames = [ ...groupNames ].sort();
 
+  for ( const [ group, candidates ] of ancestorCandidates ) {
+    if ( candidates.size !== 1 ) continue;
+    const [ only ] = candidates;
+    if ( only !== undefined ) info.groupAncestorClass[ group ] = only;
+  }
+
   return info;
+}
+
+/**
+ * If a rule's prelude is a SelectorList where every selector is a bare
+ * single IdSelector (e.g. "#thisPart, #nextPart"), record all its ids as
+ * belonging to the same group (keyed by the rule's own source offset),
+ * ordered by each selector's own offset - lets a consumer keep such ids
+ * adjacent instead of scattering them alphabetically. A rule with just one
+ * id, or any selector that isn't a bare id, contributes nothing.
+ */
+function collectIdGroup ( rule: csstree.Rule, info: CssFileInfo ): void {
+  if ( rule.prelude.type !== 'SelectorList' || rule.prelude.children.size < 2 ) return;
+
+  const selectors: csstree.Selector[] = [];
+  for ( const selector of rule.prelude.children ) {
+    if ( selector.type !== 'Selector' || selector.children.size !== 1 ) return;
+    const only = selector.children.first;
+    if ( !only || only.type !== 'IdSelector' ) return;
+    selectors.push( selector );
+  }
+
+  const groupKey = String( rule.loc?.start.offset ?? 0 );
+  for ( const selector of selectors ) {
+    const idName = ( selector.children.first as csstree.IdSelector ).name;
+    info.idGroups[ idName ] = groupKey;
+    info.idGroupOrder[ idName ] = selector.loc?.start.offset ?? 0;
+  }
 }
 
 /**
@@ -273,7 +334,14 @@ function gapHasBlankLine ( cssText: string, gapStart: number, gapEnd: number, ga
  * menuPlacements/classColors keep their existing whole-selector
  * "pure classes only" restriction (see analyzeRule above), untouched.
  */
-function classGroupNamesOf ( selector: csstree.Selector ): string[] {
+/** Split a selector into its compound segments (the simple selectors
+ *  between combinators/whitespace), keeping only each segment's class
+ *  names - shared by classGroupNamesOf (looks at the last segment, the
+ *  "subject") and leadingAncestorClassOf (looks at the first segment, the
+ *  outermost ancestor constraint). TypeSelector / IdSelector /
+ *  PseudoClassSelector / etc. ride along in the same segment without
+ *  starting a new one or counting as a class. */
+function splitIntoCompoundSegments ( selector: csstree.Selector ): string[][] {
   const segments: string[][] = [ [] ];
   selector.children.forEach( ( part ) => {
     if ( part.type === 'Combinator' || part.type === 'WhiteSpace' ) {
@@ -281,11 +349,28 @@ function classGroupNamesOf ( selector: csstree.Selector ): string[] {
     } else if ( part.type === 'ClassSelector' ) {
       segments[ segments.length - 1 ].push( part.name );
     }
-    // TypeSelector / IdSelector / PseudoClassSelector / etc. ride along in
-    // the same segment without starting a new one or counting as a class.
   } );
-  const subject = segments[ segments.length - 1 ];
+  return segments;
+}
+
+function classGroupNamesOf ( selector: csstree.Selector ): string[] {
+  const subject = splitIntoCompoundSegments( selector ).at( -1 )!;
   return subject.length === 1 ? subject : [];
+}
+
+/**
+ * The single class name of a selector's leading compound segment - e.g.
+ * "familySpeciesList" for ".familySpeciesList>ul>li.level-0" - only when
+ * there's at least one combinator (so the selector actually expresses an
+ * ancestor constraint, not just a flat compound) and that leading segment
+ * has exactly one class. Used to derive groupAncestorClass: does every rule
+ * tagging a given group agree on the same required ancestor class?
+ */
+function leadingAncestorClassOf ( selector: csstree.Selector ): string | undefined {
+  const segments = splitIntoCompoundSegments( selector );
+  if ( segments.length < 2 ) return undefined;
+  const leading = segments[ 0 ];
+  return leading.length === 1 ? leading[ 0 ] : undefined;
 }
 
 /**
@@ -345,6 +430,9 @@ export function buildCssIndex (
   const classGroups: Record<string, string> = {};
   const classGroupOrder: Record<string, number> = {};
   const fileGroups: Record<string, string[]> = {};
+  const idGroups: Record<string, string> = {};
+  const idGroupOrder: Record<string, number> = {};
+  const groupAncestorClass: Record<string, string> = {};
   const files: string[] = [];
   const importedFiles: string[] = [];
 
@@ -370,6 +458,9 @@ export function buildCssIndex (
     Object.assign( classGroups, info.classGroups ); // later-processed file wins, same precedent as classColors/menuPlacements
     Object.assign( classGroupOrder, info.classGroupOrder ); // same pass as classGroups, so they always agree on the winning file
     fileGroups[ href ] = info.groupNames;            // per-file, NOT merged
+    Object.assign( idGroups, info.idGroups );
+    Object.assign( idGroupOrder, info.idGroupOrder );
+    Object.assign( groupAncestorClass, info.groupAncestorClass );
   };
 
   // Seed with every directly-linked file's key up front so an @import that
@@ -416,6 +507,9 @@ export function buildCssIndex (
     menuPlacements,
     classGroups,
     classGroupOrder,
-    fileGroups
+    fileGroups,
+    idGroups,
+    idGroupOrder,
+    groupAncestorClass
   };
 }

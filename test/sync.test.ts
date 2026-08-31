@@ -2,9 +2,9 @@
 // Node code, runnable under plain mocha without the VS Code host.
 
 import * as assert from 'assert';
-import { buildSourceMap, sourceOffsetForTextOffset, SourceMapData, WidRecord } from '../sync/sourceMap';
-import { instrument } from '../sync/instrument';
-import { mutationsToEdits, OffsetEdit } from '../sync/mutations';
+import { buildSourceMap, sourceOffsetForTextOffset, SourceMapData, WidRecord } from '../src/sync/sourceMap';
+import { instrument } from '../src/sync/instrument';
+import { mutationsToEdits, OffsetEdit } from '../src/sync/mutations';
 
 const FIXTURE = `<!DOCTYPE html>
 <!-- top comment -->

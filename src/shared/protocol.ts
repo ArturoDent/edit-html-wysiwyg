@@ -175,6 +175,27 @@ export interface CssIndexData {
    * file) — drives the per-file group-picker in the "new class" form.
    */
   fileGroups: Record<string, ClassGroup[]>;
+  /**
+   * Group key per id name, from literal co-membership in one rule's
+   * selector list (e.g. "#thisPart, #nextPart { ... }") — a different
+   * grouping source than classGroups (no marker comment involved). Merged
+   * across files the same way as classGroups. Absent for ids declared in a
+   * single-selector rule.
+   */
+  idGroups: Record<string, string>;
+  /**
+   * Source offset of each id's own selector within its list — lets a
+   * consumer list an id group in the order the ids were written, the same
+   * role classGroupOrder plays for classGroups.
+   */
+  idGroupOrder: Record<string, number>;
+  /**
+   * Required ancestor class per group name, e.g. "indentation levels" ->
+   * "familySpeciesList" — set only when every rule tagging that group
+   * shares the exact same single leading ancestor class. Absent for groups
+   * whose rules are flat (no combinator) or disagree.
+   */
+  groupAncestorClass: Record<string, ClassGroup>;
 }
 
 export type ExtToSidebar =
