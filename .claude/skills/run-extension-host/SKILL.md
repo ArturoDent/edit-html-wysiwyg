@@ -168,10 +168,12 @@ Wait for it to print launched. workbench url: ... before typing your next comman
   a `<p>`), match a substring unique to that inner element, not the whole
   sentence.
 
-- **`command` can fail with "Please open a file first."** if a webview
-  panel (not a text editor) currently has focus — e.g. re-running a
-  command after a previous `webview` interaction. Run `open <relPath>` (or
-  otherwise focus a text editor tab) before `command` if this happens.
+- **`command` can pop a "Select HTML file(s) to preview" QuickPick** instead
+  of opening the preview directly if a webview panel (not a text editor)
+  currently has focus — e.g. re-running a command after a previous
+  `webview` interaction. Either dismiss it (`Escape`) and run `open
+  <relPath>` before `command`, or select the intended file(s) from the
+  list.
 
 ## Troubleshooting
 
@@ -184,8 +186,9 @@ Wait for it to print launched. workbench url: ... before typing your next comman
 - **`webview` finds nothing after polling:** take a screenshot (`ss`)
   immediately — almost always either (a) the first-run onboarding dialog
   is still up with an unrecognized button label, or (b) `command Start
-  Webview Modifier Preview` didn't actually run (check `console` for
-  `Please open a file first.`).
+  Webview Modifier Preview` popped the file picker instead of opening the
+  preview directly (check the screenshot for a QuickPick and select the
+  file, or `Escape` it and focus a text editor tab first).
 - **Orphaned scratch processes/directories:** `quit` kills only this run's
   scratch instance; if a driver process is killed externally without
   calling `quit`, check for leftovers with `Get-Process Code` and clean

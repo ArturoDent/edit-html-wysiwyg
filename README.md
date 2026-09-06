@@ -5,14 +5,17 @@ written back to the HTML source.
 
 ## Usage
 
-1. Open an `.html`/`.htm` file.
-2. Run **Edit Html: Open Preview** from the command palette.
-3. Alt/option+ click or double-click an element in the preview to edit it. Type directly, or use the
+1. Run **Edit Html: Open Preview** from the command palette.
+   - If an `.html`/`.htm` file is already open and active, its preview opens
+     directly.
+   - Otherwise, pick one or more `.htm`/`.html` files from the project — no
+     need to open them as source first; each selection opens its own preview.
+2. Alt/option+ click or double-click an element in the preview to edit it. Type directly, or use the
    **HTML Modifier** sidebar for formatting.  
   
    ![Selected element with the unsaved-edit dot inside its selection box](images/edit-mode-select-dot.png)
   
-4. Click anywhere else in the preview to commit the edit to the source file —
+3. Click anywhere else in the preview to commit the edit to the source file —
    or press Ctrl+S (Cmd+S on macOS) while the preview is focused to save
    immediately, even before clicking away from the element you're editing.
 
@@ -22,6 +25,8 @@ written back to the HTML source.
 - **Direct text editing** — alt+click or double-click any block element and type.
 - **Partial-selection formatting** — select part of a sentence and apply
   bold/italic/underline; only that element's markup changes in the source.
+- **Active-format indicator** — the **B**/**I**/**U** buttons (and other
+  toggle buttons, like alignment) appear grayed when that formatting is already active at the cursor or selection.
 - **Text styling** — color, alignment, and font size from the sidebar.
 - **CSS-aware classes and ids** — the sidebar parses every linked stylesheet
   and offers its classes and ids in dropdowns. Applying one produces a minimal
@@ -38,6 +43,9 @@ written back to the HTML source.
   preview stays open and fully editable; edits still land in the real file.
   The reverse works too: type directly in the source with the preview open
   and it live-updates, exactly as if you'd edited it in the preview.
+- **Open a preview without opening the source first** — run **Edit Html: Open
+  Preview** with no HTML file active and pick one or more `.htm`/`.html`
+  files from the project; each selection opens its own preview panel.
 - **Unsaved-changes indicator** — the preview's tab shows a dot the moment an
   edit differs from the saved source, even while you're still mid-edit (the
   element still selected).

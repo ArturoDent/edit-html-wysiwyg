@@ -24,6 +24,7 @@ export class HtmlClassIdCompletionProvider implements vscode.CompletionItemProvi
     document: vscode.TextDocument,
     position: vscode.Position
   ): vscode.CompletionItem[] | undefined {
+
     const context = matchAttributeContext( textBeforeCursor( document, position ) );
     if ( !context ) return undefined;
     const { attr, valueSoFar } = context;
